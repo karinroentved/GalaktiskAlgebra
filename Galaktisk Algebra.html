@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaktisk Algebra — Andengradsfunktioner</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --space-dark: #04070f;
+  --space-deep: #080e1e;
+  --space-blue: #0d1b3e;
+  --nebula-purple: #2a1a4e;
+  --nebula-pink: #4e1a3a;
+  --star-white: #e8f0ff;
+  --glow-cyan: #00d4ff;
+  --glow-pink: #ff4da6;
+  --glow-gold: #ffd700;
+  --glow-green: #39ff14;
+  --planet-orange: #ff6b35;
+  --planet-teal: #00b4b4;
+  --text-dim: #7a8ab0;
+  --text-muted: #4a5a80;
+  --correct: #39ff14;
+  --wrong: #ff4444;
+  --neutral: #00d4ff;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Exo 2', sans-serif;
+  background: var(--space-dark);
+  color: var(--star-white);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Stars background */
+#stars-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.screen {
+  display: none;
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+}
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* ===== WELCOME SCREEN ===== */
+#welcome-screen {
+  padding: 2rem;
+  text-align: center;
+}
+
+.spaceship-logo {
+  font-size: 5rem;
+  animation: float 3s ease-in-out infinite;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+.game-title {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.8rem, 5vw, 3.5rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--glow-cyan), var(--glow-pink), var(--glow-gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  letter-spacing: 2px;
+  margin-bottom: 0.5rem;
+}
+
+.game-subtitle {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 2.5rem;
+}
+
+.welcome-desc {
+  max-width: 560px;
+  color: var(--star-white);
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-bottom: 2rem;
+  background: rgba(0,212,255,0.06);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 12px;
+  padding: 1.2rem 1.5rem;
+}
+
+.name-input-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.name-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: var(--glow-cyan);
+}
+
+.name-input {
+  background: rgba(0,212,255,0.07);
+  border: 1.5px solid rgba(0,212,255,0.4);
+  border-radius: 8px;
+  color: var(--star-white);
+  font-family: 'Exo 2', sans-serif;
+  font-size: 1.2rem;
+  padding: 0.75rem 1.5rem;
+  text-align: center;
+  width: 280px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.name-input:focus {
+  border-color: var(--glow-cyan);
+  box-shadow: 0 0 16px rgba(0,212,255,0.25);
+}
+.name-input::placeholder { color: var(--text-muted); }
+
+.btn-primary {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 0.85rem 2.5rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.btn-primary.cyan {
+  background: linear-gradient(135deg, #0099cc, #00d4ff);
+  color: #001a2e;
+  box-shadow: 0 0 20px rgba(0,212,255,0.3);
+}
+.btn-primary.cyan:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 32px rgba(0,212,255,0.5);
+}
+
+.btn-primary.pink {
+  background: linear-gradient(135deg, #cc0066, #ff4da6);
+  color: #200010;
+  box-shadow: 0 0 20px rgba(255,77,166,0.3);
+}
+.btn-primary.pink:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 32px rgba(255,77,166,0.5);
+}
+
+.btn-primary.gold {
+  background: linear-gradient(135deg, #cc9900, #ffd700);
+  color: #1a1000;
+  box-shadow: 0 0 20px rgba(255,215,0,0.3);
+}
+.btn-primary.gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 32px rgba(255,215,0,0.5);
+}
+
+.planets-deco {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 1.5rem;
+  font-size: 2.5rem;
+  animation: orbit 8s linear infinite;
+}
+@keyframes orbit {
+  0% { transform: rotate(0deg) translateX(0); }
+  25% { transform: translateX(5px); }
+  50% { transform: rotate(0deg) translateX(0); }
+  75% { transform: translateX(-5px); }
+}
+
+/* ===== LEVEL SELECT SCREEN ===== */
+#levelselect-screen {
+  padding: 2rem;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  max-width: 900px;
+  width: 100%;
+  margin: 2rem auto;
+}
+
+.level-card {
+  background: rgba(13,27,62,0.7);
+  border: 1.5px solid rgba(0,212,255,0.2);
+  border-radius: 14px;
+  padding: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.level-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(0,212,255,0.05) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.level-card:hover::before { opacity: 1; }
+.level-card:hover {
+  border-color: rgba(0,212,255,0.6);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,212,255,0.15);
+}
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: rgba(255,255,255,0.1);
+}
+.level-card.locked:hover { transform: none; box-shadow: none; border-color: rgba(255,255,255,0.1); }
+.level-card.completed { border-color: rgba(57,255,20,0.5); }
+.level-card.completed::after {
+  content: '✓';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  color: var(--correct);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.level-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+.level-num {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: var(--glow-cyan);
+  margin-bottom: 0.3rem;
+}
+.level-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--star-white);
+  margin-bottom: 0.5rem;
+}
+.level-stars { font-size: 0.9rem; color: var(--glow-gold); }
+.lock-icon { font-size: 1.5rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+/* ===== INTRO SCREEN ===== */
+#intro-screen {
+  padding: 2rem;
+  text-align: center;
+}
+
+.intro-card {
+  max-width: 600px;
+  background: rgba(13,27,62,0.85);
+  border: 1.5px solid rgba(0,212,255,0.3);
+  border-radius: 16px;
+  padding: 2.5rem;
+  backdrop-filter: blur(8px);
+}
+
+.intro-icon { font-size: 4rem; margin-bottom: 1rem; }
+.intro-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--glow-cyan);
+  margin-bottom: 1rem;
+}
+.intro-text {
+  color: var(--star-white);
+  line-height: 1.8;
+  font-size: 1rem;
+  text-align: left;
+}
+.intro-text p { margin-bottom: 0.8rem; }
+.intro-text code {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.3);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--glow-cyan);
+}
+
+/* ===== GAME SCREEN ===== */
+#game-screen {
+  padding: 1.5rem;
+  justify-content: flex-start;
+  padding-top: 2rem;
+}
+
+.game-header {
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.game-level-info {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  color: var(--glow-cyan);
+}
+
+.progress-dots {
+  display: flex;
+  gap: 10px;
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--text-muted);
+  background: transparent;
+  transition: all 0.3s;
+}
+.dot.correct { background: var(--correct); border-color: var(--correct); box-shadow: 0 0 8px var(--correct); }
+.dot.wrong { background: var(--wrong); border-color: var(--wrong); }
+.dot.current { border-color: var(--glow-cyan); box-shadow: 0 0 8px var(--glow-cyan); }
+
+.question-card {
+  width: 100%;
+  max-width: 780px;
+  background: rgba(8,14,30,0.9);
+  border: 1.5px solid rgba(0,212,255,0.25);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(10px);
+}
+
+.question-type-badge {
+  display: inline-block;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.3);
+  color: var(--glow-cyan);
+  margin-bottom: 1.2rem;
+}
+
+.question-text {
+  font-size: 1.5rem;
+  font-family: 'Orbitron', monospace;
+  font-weight: 700;
+  color: var(--star-white);
+  text-align: center;
+  margin: 1rem 0 1.5rem;
+  line-height: 1.6;
+  letter-spacing: 1px;
+}
+
+.question-eq {
+  font-size: 1.6rem;
+  color: var(--glow-gold);
+  text-align: center;
+  font-family: 'Orbitron', monospace;
+}
+
+/* Answer inputs */
+.answer-area {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+.answer-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.answer-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  color: var(--glow-pink);
+  min-width: 40px;
+  text-align: right;
+}
+
+.ans-input {
+  background: rgba(0,212,255,0.05);
+  border: 1.5px solid rgba(0,212,255,0.3);
+  border-radius: 8px;
+  color: var(--star-white);
+  font-family: 'Orbitron', monospace;
+  font-size: 1.1rem;
+  padding: 0.6rem 1rem;
+  width: 110px;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ans-input:focus {
+  border-color: var(--glow-cyan);
+  box-shadow: 0 0 12px rgba(0,212,255,0.2);
+}
+.ans-input.correct-input {
+  border-color: var(--correct);
+  background: rgba(57,255,20,0.1);
+  box-shadow: 0 0 10px rgba(57,255,20,0.3);
+}
+.ans-input.wrong-input {
+  border-color: var(--wrong);
+  background: rgba(255,68,68,0.1);
+  box-shadow: 0 0 10px rgba(255,68,68,0.3);
+}
+
+.sign-choice {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.sign-label-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.sign-btn-lbl {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.sign-btn {
+  padding: 0.5rem 1.2rem;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.04);
+  color: var(--star-white);
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.sign-btn:hover {
+  border-color: var(--glow-cyan);
+  background: rgba(0,212,255,0.1);
+}
+.sign-btn.selected {
+  border-color: var(--glow-cyan);
+  background: rgba(0,212,255,0.2);
+  color: var(--glow-cyan);
+  box-shadow: 0 0 10px rgba(0,212,255,0.3);
+}
+.sign-btn.correct-sel {
+  border-color: var(--correct);
+  background: rgba(57,255,20,0.15);
+  color: var(--correct);
+}
+.sign-btn.wrong-sel {
+  border-color: var(--wrong);
+  background: rgba(255,68,68,0.15);
+  color: var(--wrong);
+}
+
+.no-sol-btn {
+  padding: 0.6rem 1.8rem;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255,77,166,0.4);
+  background: rgba(255,77,166,0.06);
+  color: var(--glow-pink);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.no-sol-btn:hover {
+  background: rgba(255,77,166,0.15);
+  box-shadow: 0 0 10px rgba(255,77,166,0.2);
+}
+.no-sol-btn.selected {
+  border-color: var(--glow-pink);
+  background: rgba(255,77,166,0.2);
+  box-shadow: 0 0 10px rgba(255,77,166,0.3);
+}
+
+.btn-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+
+.btn-check {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  padding: 0.7rem 2rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #0099cc, #00d4ff);
+  color: #001a2e;
+  font-weight: 700;
+  transition: all 0.15s;
+  box-shadow: 0 0 16px rgba(0,212,255,0.25);
+}
+.btn-check:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px rgba(0,212,255,0.4);
+}
+.btn-check:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-hint {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  padding: 0.7rem 1.5rem;
+  border: 1.5px solid rgba(255,215,0,0.4);
+  border-radius: 8px;
+  background: rgba(255,215,0,0.07);
+  color: var(--glow-gold);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-hint:hover {
+  background: rgba(255,215,0,0.15);
+  box-shadow: 0 0 12px rgba(255,215,0,0.2);
+}
+
+.btn-next {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  padding: 0.7rem 2rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #00aa44, #39ff14);
+  color: #001a08;
+  font-weight: 700;
+  transition: all 0.15s;
+  display: none;
+}
+.btn-next.visible { display: inline-block; }
+.btn-next:hover { transform: translateY(-1px); box-shadow: 0 0 20px rgba(57,255,20,0.4); }
+
+.feedback-msg {
+  text-align: center;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  margin-top: 1rem;
+  display: none;
+}
+.feedback-msg.correct {
+  display: block;
+  background: rgba(57,255,20,0.1);
+  border: 1px solid rgba(57,255,20,0.4);
+  color: var(--correct);
+}
+.feedback-msg.wrong {
+  display: block;
+  background: rgba(255,68,68,0.1);
+  border: 1px solid rgba(255,68,68,0.4);
+  color: var(--wrong);
+}
+
+/* Hint panel */
+.hint-panel {
+  display: none;
+  width: 100%;
+  max-width: 780px;
+  background: rgba(30,20,60,0.9);
+  border: 1.5px solid rgba(255,215,0,0.3);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  backdrop-filter: blur(10px);
+}
+.hint-panel.visible { display: block; }
+.hint-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  color: var(--glow-gold);
+  margin-bottom: 1rem;
+}
+.hint-body {
+  color: var(--star-white);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.hint-body .math-line {
+  text-align: center;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  color: var(--glow-cyan);
+  margin: 0.8rem 0;
+  padding: 0.5rem;
+  background: rgba(0,212,255,0.07);
+  border-radius: 6px;
+  letter-spacing: 1px;
+}
+.hint-body .math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 4px;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+}
+.hint-body .math-frac .num {
+  border-bottom: 1.5px solid var(--glow-cyan);
+  padding: 0 6px 3px;
+  color: var(--glow-cyan);
+}
+.hint-body .math-frac .den {
+  padding: 3px 6px 0;
+  color: var(--glow-cyan);
+}
+
+/* Level result overlay */
+.result-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.88);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.result-overlay.visible { display: flex; }
+
+.result-card {
+  max-width: 480px;
+  width: 90%;
+  background: rgba(8,14,30,0.98);
+  border-radius: 20px;
+  padding: 2.5rem;
+  text-align: center;
+  animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+.result-card.pass { border: 2px solid rgba(57,255,20,0.6); box-shadow: 0 0 40px rgba(57,255,20,0.2); }
+.result-card.fail { border: 2px solid rgba(255,68,68,0.6); box-shadow: 0 0 40px rgba(255,68,68,0.2); }
+
+@keyframes popIn {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.result-icon { font-size: 4rem; margin-bottom: 1rem; }
+.result-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.4rem;
+  font-weight: 900;
+  margin-bottom: 0.5rem;
+}
+.result-title.pass { color: var(--correct); }
+.result-title.fail { color: var(--wrong); }
+.result-score {
+  font-size: 1rem;
+  color: var(--text-dim);
+  margin-bottom: 1.5rem;
+}
+.result-score span { color: var(--star-white); font-weight: 600; }
+
+/* ===== WIN SCREEN ===== */
+#win-screen {
+  padding: 2rem;
+  text-align: center;
+}
+
+.win-animation { font-size: 5rem; animation: spin-bounce 1s ease-in-out infinite alternate; }
+@keyframes spin-bounce {
+  from { transform: rotate(-10deg) scale(0.9); }
+  to { transform: rotate(10deg) scale(1.1); }
+}
+
+.win-title {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--glow-gold), var(--glow-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 1rem 0 0.5rem;
+}
+.win-name {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 900;
+  color: var(--glow-cyan);
+  margin-bottom: 1rem;
+}
+.win-subtitle {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  margin-bottom: 2rem;
+  max-width: 480px;
+  line-height: 1.7;
+}
+.win-aliens {
+  font-size: 3rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+.win-aliens span { animation: float 2s ease-in-out infinite; }
+.win-aliens span:nth-child(2) { animation-delay: 0.3s; }
+.win-aliens span:nth-child(3) { animation-delay: 0.6s; }
+.win-aliens span:nth-child(4) { animation-delay: 0.9s; }
+
+/* Parabola SVG for level 6 */
+.parabola-container {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+/* Alien decorations */
+.alien-deco {
+  font-size: 1.8rem;
+  position: fixed;
+  animation: drift 12s linear infinite;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes drift {
+  from { transform: translateX(-60px) translateY(0) rotate(0deg); }
+  to { transform: translateX(calc(100vw + 60px)) translateY(-40px) rotate(360deg); }
+}
+
+.section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--glow-cyan);
+  text-align: center;
+  letter-spacing: 2px;
+  margin-bottom: 0.5rem;
+}
+
+.player-name-display {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  color: var(--glow-pink);
+  letter-spacing: 1px;
+}
+
+/* Coord input for level 5 */
+.coord-input-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.coord-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  color: var(--glow-gold);
+  min-width: 40px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .question-text { font-size: 1.1rem; }
+  .question-eq { font-size: 1.2rem; }
+  .ans-input { width: 90px; font-size: 1rem; }
+  .level-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<!-- Drifting aliens -->
+<div class="alien-deco" style="top:15%; animation-duration:18s; animation-delay:-4s;">👾</div>
+<div class="alien-deco" style="top:55%; animation-duration:22s; animation-delay:-10s;">🛸</div>
+<div class="alien-deco" style="top:75%; animation-duration:16s; animation-delay:-7s;">👽</div>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome-screen" class="screen active">
+  <span class="spaceship-logo">🚀</span>
+  <h1 class="game-title">Galaktisk Algebra</h1>
+  <p class="game-subtitle">★ andengradsfunktioner ★</p>
+  <div class="welcome-desc">
+    Træn andengradsfunktioner på en galaktisk rejse gennem 7 levels. Fra løsning af ligninger til bestemmelse af toppunkter og analyse af parabler — kan du nå det ydre rum?
+  </div>
+  <div class="name-input-wrap">
+    <label class="name-label" for="pilot-name">🌟 NAVN PÅ DIN RUMKAPTAJN</label>
+    <input id="pilot-name" class="name-input" type="text" placeholder="Dit navn..." maxlength="24" autocomplete="off">
+  </div>
+  <button class="btn-primary cyan" onclick="startGame()">🚀 START MISSION</button>
+  <div class="planets-deco">
+    <span>🪐</span><span>🌍</span><span>🌙</span><span>⭐</span><span>🪐</span>
+  </div>
+</div>
+
+<!-- LEVEL SELECT SCREEN -->
+<div id="levelselect-screen" class="screen">
+  <div style="text-align:center; margin-bottom:1rem;">
+    <p class="section-title">🗺️ GALAKSEKORT</p>
+    <p class="player-name-display" id="ls-playername">Kaptajn: —</p>
+  </div>
+  <div class="level-grid" id="level-grid"></div>
+  <button class="btn-primary pink" onclick="showScreen('welcome-screen')" style="margin-top:1rem;">← Tilbage</button>
+</div>
+
+<!-- INTRO SCREEN -->
+<div id="intro-screen" class="screen">
+  <div class="intro-card">
+    <div class="intro-icon" id="intro-icon">🪐</div>
+    <div class="intro-title" id="intro-title">Level X</div>
+    <div class="intro-text" id="intro-text"></div>
+    <button class="btn-primary cyan" style="margin-top:1.5rem;" onclick="startLevel()">🚀 Sæt kurs mod level <span id="intro-lvlnum">1</span>!</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div>
+      <p class="game-level-info" id="gs-level-info">LEVEL 1</p>
+      <p class="player-name-display" id="gs-playername" style="font-size:0.75rem; margin-top:2px;"></p>
+    </div>
+    <div class="progress-dots" id="progress-dots"></div>
+    <button onclick="showScreen('levelselect-screen')" style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:var(--text-dim); border-radius:6px; padding:0.4rem 0.8rem; cursor:pointer; font-family:'Orbitron',monospace; font-size:0.7rem; letter-spacing:1px;">← KORT</button>
+  </div>
+
+  <div class="question-card">
+    <div class="question-type-badge" id="q-type-badge">Opgave</div>
+    <div id="question-content"></div>
+  </div>
+
+  <div class="hint-panel" id="hint-panel">
+    <div class="hint-title">💡 NAVIGATØR-HINT</div>
+    <div class="hint-body" id="hint-body"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-hint" onclick="toggleHint()">💡 Hint</button>
+    <button class="btn-check" id="btn-check" onclick="checkAnswer()">⚡ TJEK SVAR</button>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Næste → </button>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen" class="screen">
+  <div class="win-animation">🏆</div>
+  <h1 class="win-title">Tillykke!</h1>
+  <div class="win-name" id="win-name">Rumkaptajn!</div>
+  <p class="win-subtitle">Du har gennemført alle 7 levels og er nu en sand <strong>Galaktisk Algebra-Mester</strong>! 🌌 Universets andengradsligninger har ingen hemmeligheder for dig.</p>
+  <div class="win-aliens">
+    <span>👽</span><span>🛸</span><span>🚀</span><span>🌟</span>
+  </div>
+  <p style="color:var(--text-dim); font-size:0.85rem; letter-spacing:2px; font-family:'Orbitron',monospace; margin-bottom:1.5rem;">MISSION FULDFØRT ✓</p>
+  <button class="btn-primary gold" onclick="restartGame()">🔄 Spil igen</button>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="result-overlay">
+  <div class="result-card" id="result-card">
+    <div class="result-icon" id="result-icon"></div>
+    <div class="result-title" id="result-title"></div>
+    <p class="result-score" id="result-score"></p>
+    <div id="result-buttons"></div>
+  </div>
+</div>
+
+<script>
+// ===================== STARS =====================
+(function(){
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  function init(){
+    resize();
+    stars = Array.from({length:180}, ()=>({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*1.5+0.3,
+      a: Math.random(),
+      da: (Math.random()-0.5)*0.008
+    }));
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#04070f';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s=>{
+      s.a = Math.max(0.1, Math.min(1, s.a+s.da));
+      if(s.a<=0.1 || s.a>=1) s.da=-s.da;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(232,240,255,${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', init);
+  init(); draw();
+})();
+
+// ===================== STATE =====================
+let state = {
+  playerName: '',
+  currentLevel: 0,
+  levelProgress: Array(7).fill(null).map(()=>({unlocked:false, completed:false, score:0})),
+  questions: [],
+  qIndex: 0,
+  results: [],
+  currentAnswer: null,
+  checked: false
+};
+// Tracks which level-6 sign-patterns have been used in the current level session
+let usedL6Patterns = new Set();
+state.levelProgress[0].unlocked = true;
+
+const LEVEL_META = [
+  { icon:'🔭', name:'Aflæs koefficienterne', minPass:2, total:3 },
+  { icon:'☄️', name:'Toppunkter', minPass:2, total:3 },
+  { icon:'🪐', name:'Dobbelt affyring', minPass:2, total:3 },
+  { icon:'🌍', name:'Varierede løsninger', minPass:2, total:3 },
+  { icon:'🌙', name:'Ufuldstændig ligning', minPass:2, total:3 },
+  { icon:'⭐', name:'Faktoriseret form', minPass:2, total:3 },
+  { icon:'🛸', name:'Galaktisk blanding', minPass:5, total:7 }
+];
+
+const LEVEL_INTROS = [
+  {
+    title:'Level 1 — Aflæs koefficienterne',
+    text:`<p>Her vises en tegnet parabel. Din opgave er at bestemme <em>fortegnet</em> for a, b, c og d.</p>
+<p>Er de <strong>negative</strong>, <strong>nul</strong> eller <strong>positive</strong>? Alle fire skal være rigtige!</p>
+<p>Brug hintet hvis du er i tvivl om, hvad de hver især påvirker. 🔭</p>`
+  },
+  {
+    title:'Level 2 — Toppunkter',
+    text:`<p>Nu skal du bestemme toppunktet T = (x<sub>T</sub>, y<sub>T</sub>) for andengradspolynomier.</p>
+<p>Brug formlerne:</p>
+<p><code>x<sub>T</sub> = −b / (2a)</code></p>
+<p><code>y<sub>T</sub> = −d / (4a)</code> &nbsp;(d = b² − 4ac)</p>
+<p>Begge koordinater er hele tal i dette level. ☄️</p>`
+  },
+  {
+    title:'Level 3 — Dobbelt affyring',
+    text:`<p>I dette level skal du løse andengradsligninger med <em>to</em> pæne, heltallige løsninger.</p>
+<p>Ligningerne ser ud som: <code>ax² + bx + c = 0</code> hvor a er -2, -1, 1 eller 2.</p>
+<p>Skriv dine to løsninger i boksene x₁ og x₂. Hvis der ingen løsninger er, tryk "Ingen løsninger".</p>
+<p>Du skal svare rigtigt på mindst 2 ud af 3 for at låse det næste level op. Held og lykke! 🚀</p>`
+  },
+  {
+    title:'Level 4 — Varierede løsninger',
+    text:`<p>Nu bliver det lidt sværere! Ligningerne kan have <em>to, én eller ingen</em> løsninger.</p>
+<p>Brug diskriminanten d = b² − 4ac til at afgøre, hvad der gælder:</p>
+<p>Hvis der kun er én løsning, skriv den i x₁ og lad x₂ stå tomt.</p>
+<p>Kig på diskriminanten og brug formlen for x med ±. 🌍</p>`
+  },
+  {
+    title:'Level 5 — Ufuldstændig ligning',
+    text:`<p>Her er b=0 eller c=0 i ligningerne. Det giver en nemmere fremgangsmåde!</p>
+<p>Når <strong>b=0</strong>: isoler x² og tag kvadratroden (husk ±).</p>
+<p>Når <strong>c=0</strong>: sæt x udenfor parentes og brug nulreglen.</p>
+<p>Eksempel: 2x² − 6x = 0 → x(2x − 6) = 0 → x=0 eller x=3. 🌙</p>`
+  },
+  {
+    title:'Level 6 — Faktoriseret form',
+    text:`<p>Ligningerne er allerede på faktoriseret form, fx:</p>
+<p><code>-2(x-1)(x+3) = 0</code> eller <code>2x(x-3) = 0</code></p>
+<p>Nulreglen siger: et produkt er nul, hvis en af faktorerne er nul!</p>
+<p>Find den x-værdi der gør hver faktor til nul. ⭐</p>`
+  },
+  {
+    title:'Level 7 — Galaktisk blanding',
+    text:`<p>Det endelige level! 7 blandede opgaver fra alle de forrige levels.</p>
+<p>Du skal svare rigtigt på mindst <strong>5 ud af 7</strong> for at fuldføre missionen!</p>
+<p>Hintene passer til den type opgave, du møder. Du kan klare det, kaptajn! 🛸</p>`
+  }
+];
+
+// ===================== QUESTION GENERATORS =====================
+// Design principle: ALL intermediate calculations must fit within a 20×20 times table.
+// That means: |b| ≤ 20, |c| ≤ 20, |b²| ≤ 20² = 400 (fine for 20×20),
+// |4ac| ≤ 400, discriminant d = b²-4ac reachable by hand.
+// For the quadratic formula: |b| ≤ 20, √d must be a whole number (perfect square ≤ 400),
+// and (-b ± √d) must be divisible by 2a without remainder.
+
+function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function choose(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function formatPoly(a,b,c){
+  let s='';
+  if(a===1) s+='x²';
+  else if(a===-1) s+='-x²';
+  else s+=a+'x²';
+  if(b>0) s+='+'+b+'x';
+  else if(b<0) s+=b+'x';
+  if(c>0) s+='+'+c;
+  else if(c<0) s+=c;
+  return s+'=0';
+}
+
+// Level 1: always 2 integer solutions, a in {-2,-1,1,2}
+// Constraint: x1,x2 in [-5,5], so |b|=|a||x1+x2| ≤ 2·10=20 ✓
+//             |c|=|a||x1·x2| ≤ 2·25=50 — need |x1·x2| ≤ 10 to keep |c|≤20
+// So we pick x1,x2 in [-4,4] and require |x1*x2| ≤ 10.
+function genLevel1Q(){
+  const aChoices=[-2,-1,1,2];
+  const a=choose(aChoices);
+  let x1,x2;
+  // b = -a(x1+x2) != 0  =>  x1+x2 != 0  =>  x1 != -x2
+  // c = a*x1*x2  != 0  =>  x1 != 0 and x2 != 0
+  // two distinct solutions: x1 != x2
+  do {
+    x1=randInt(-4,4); x2=randInt(-4,4);
+  } while(
+    x1===0 || x2===0 ||
+    x1===x2 ||
+    x1+x2===0 ||
+    Math.abs(a*(x1+x2))>20 ||
+    Math.abs(a*x1*x2)>20
+  );
+  const b=-a*(x1+x2);
+  const c=a*x1*x2;
+  return {
+    type:'solve2',
+    eq: formatPoly(a,b,c),
+    a,b,c,
+    solutions:[x1,x2].sort((x,y)=>x-y),
+    numSol:2,
+    hint:'level1'
+  };
+}
+
+// Level 2: 0, 1, or 2 solutions.
+// b≠0 and c≠0 in all cases. 'none' is guaranteed at least once per set.
+function genLevel2Q(forceType){
+  const aChoices=[-2,-1,1,2];
+  const a=choose(aChoices);
+  const type = forceType || choose(['two','one','none']);
+
+  if(type==='none'){
+    // Vertex strictly above/below x-axis with b≠0, c≠0.
+    // Pick xT≠0 (ensures b=-2a·xT≠0), yT with same sign as a (ensures d=-4a·yT<0).
+    // c = a·xT²+yT must be ≠0.
+    let b,c,d; let tries=0;
+    do {
+      const xT=choose([-3,-2,-1,1,2,3]);          // xT≠0 → b≠0
+      const yT=choose([1,2,3])*(a>0?1:-1);         // same sign as a → d<0
+      b=-2*a*xT;
+      c=a*xT*xT+yT;
+      d=b*b-4*a*c;
+      tries++;
+    } while(d>=0 || c===0 || Math.abs(b)>20 || Math.abs(c)>20 || tries>60);
+    if(d<0) return {type:'solve2',eq:formatPoly(a,b,c),a,b,c,solutions:[],numSol:0,hint:'level2'};
+    return genLevel2Q(forceType);
+  }
+
+  if(type==='one'){
+    // d=0: b=-2a·xT, c=a·xT². Require xT≠0 so b≠0 and c≠0.
+    let x1;
+    do { x1=choose([-4,-3,-2,-1,1,2,3,4]); }
+    while(Math.abs(-2*a*x1)>20 || Math.abs(a*x1*x1)>20);
+    const b=-2*a*x1;
+    const c=a*x1*x1;
+    return {type:'solve2',eq:formatPoly(a,b,c),a,b,c,solutions:[x1],numSol:1,hint:'level2'};
+  }
+
+  // two solutions — b≠0 (x1+x2≠0), c≠0 (x1≠0, x2≠0), x1≠x2
+  let x1,x2;
+  do { x1=randInt(-4,4); x2=randInt(-4,4); }
+  while(x1===0 || x2===0 || x1===x2 || x1+x2===0 ||
+        Math.abs(a*(x1+x2))>20 || Math.abs(a*x1*x2)>20);
+  const b=-a*(x1+x2), c=a*x1*x2;
+  return {type:'solve2',eq:formatPoly(a,b,c),a,b,c,solutions:[x1,x2].sort((x,y)=>x-y),numSol:2,hint:'level2'};
+}
+
+// Level 3: b=0 or c=0.
+// b=0: equation is ax²+c=0. x=±√(-c/a). Keep |c|≤20, a in {-3,-2,2,3}.
+//      x1 in [1,4] so |c|=|a|·x1² ≤ 3·16=48 — restrict x1 to [1,3]: |c|≤27 ok,
+//      but to keep ≤20: x1 in [1,2] for |a|≤3, or x1 in [1,4] for a=±1 (not used here).
+//      Actually a=±2,±3 and x1 in [1,3]: max |c|=3·9=27. Fine — no multiplication needed in the answer.
+// c=0: equation is ax²+bx=0 → x(ax+b)=0. b=-a·x2. Keep |b|≤20: x2 in [1,6] for |a|≤3.
+function genLevel3Q(forceType){
+  const aChoices=[-3,-2,2,3];
+  const a=choose(aChoices);
+  const type=forceType||choose(['bzero','czero']);
+  if(type==='bzero'){
+    // ax² + c = 0, solutions ±x1
+    let x1;
+    do { x1=randInt(1,4); } while(Math.abs(a*x1*x1)>20);
+    const c=-a*x1*x1;
+    return {type:'solve2',eq:formatPoly(a,0,c),a,b:0,c,solutions:[-x1,x1],numSol:2,hint:'level3_b',subtype:'bzero'};
+  }
+  // czero: ax²+bx=0 → x(ax+b)=0, solutions 0 and x2=-b/a
+  let x2;
+  do { x2=randInt(1,6)*choose([-1,1]); } while(Math.abs(a*x2)>20);
+  const b=-a*x2;
+  return {type:'solve2',eq:formatPoly(a,b,0),a,b,c:0,solutions:[0,x2].sort((x,y)=>x-y),numSol:2,hint:'level3_c',subtype:'czero'};
+}
+
+// Level 4: factored form. Roots read directly from factors — no calculation needed,
+// so values just need to look reasonable. Keep roots in [-8,8].
+function genLevel4Q(){
+  const types=[
+    ()=>{
+      const factor=choose([-2,-1,1,2]);
+      const r1=randInt(-7,7), r2=randInt(-7,7);
+      const fmtFac=(r)=> r>=0 ? `(x-${r})` : `(x+${-r})`;
+      const eq = (factor===1||factor===-1)
+        ? (factor===-1?`-`:``)+`${fmtFac(r1)}${fmtFac(r2)}=0`
+        : `${factor}${fmtFac(r1)}${fmtFac(r2)}=0`;
+      return {type:'factored',eq,solutions:[r1,r2].sort((x,y)=>x-y),numSol:2,hint:'level4'};
+    },
+    ()=>{
+      const a=choose([-3,-2,2,3]);
+      const r=randInt(1,8)*choose([-1,1]);
+      const fmtFac=(r)=> r>=0 ? `(x-${r})` : `(x+${-r})`;
+      const eq=`${a}x${fmtFac(r)}=0`;
+      return {type:'factored',eq,solutions:[0,r].sort((x,y)=>x-y),numSol:2,hint:'level4'};
+    }
+  ];
+  return choose(types)();
+}
+
+// Level 5: vertex. Keep all intermediate steps within 20×20 table.
+// b = -2a·xT: |b|≤20 requires |a·xT|≤10.
+// d = b²-4ac: needs to be computable. We build from (xT,yT) so d=-4a·yT.
+// |4a·yT|≤20·4=400? Actually student only needs |d|, and it must fit.
+// c = yT + a·xT²: must be integer and |c|≤20.
+// Safe choices: a in {-2,-1,1,2}, xT in [-4,4] with |a·xT|≤8, yT in [-6,6].
+function genLevel5Q(){
+  const aChoices=[-2,-1,1,2];
+  let a,xT,yT,b,c,d;
+  let tries=0;
+  do {
+    a=choose(aChoices);
+    xT=randInt(-4,4);
+    yT=randInt(-6,6);
+    b=-2*a*xT;
+    // c = a·xT² + yT  (vertex form: f(x)=a(x-xT)²+yT expands to ax²-2a·xT·x+(a·xT²+yT))
+    c=a*xT*xT+yT;
+    d=b*b-4*a*c; // should equal -4a·yT
+    tries++;
+  } while(Math.abs(b)>20 || Math.abs(c)>20 || Math.abs(d)>400 || tries>200);
+  return {
+    type:'vertex',
+    eq:`f(x) = ${formatPolyFn(a,b,c)}`,
+    a,b,c,
+    xT,yT,
+    hint:'level5'
+  };
+}
+
+function formatPolyFn(a,b,c){
+  let s='';
+  if(a===1) s+='x²';
+  else if(a===-1) s+='-x²';
+  else s+=a+'x²';
+  if(b>0) s+='+'+b+'x';
+  else if(b<0) s+=b+'x';
+  if(c>0) s+='+'+c;
+  else if(c<0) s+=c;
+  return s;
+}
+
+// Level 6: sign reading from graph.
+// We use a curated pool of (a, xT, yT) combinations that together cover all
+// four sign-patterns for (a, b, c, d) evenly. a=±1 for clean visuals.
+// b = -2a·xT, c = a·xT²+yT, d = -4a·yT.
+// b>0 when a<0,xT>0 or a>0,xT<0. c sign varies. d<0 when a·yT>0.
+function genLevel6Q(){
+  // Each entry: {a, xT, yT}. Chosen so that the four sign-slots are well covered.
+  // a=1,xT>0 → b<0. a=1,xT<0 → b>0. a=-1,xT>0 → b>0. a=-1,xT<0 → b<0.
+  // yT same sign as a → d<0 (no roots). yT opposite sign → d>0 (two roots).
+  const pool=[
+    // a>0, b<0, c>0, d<0  (smiling, axis right of y, intersects y above 0, no roots)
+    {a:1, xT:2, yT:1},   // b=-4, c=5, d=-4
+    {a:1, xT:3, yT:2},   // b=-6, c=11, d=-8
+    // a>0, b<0, c<0, d>0  (smiling, axis right, intersects y below 0, two roots)
+    {a:1, xT:2, yT:-3},  // b=-4, c=1→ wait: c=4-3=1 nope, let me recalc below
+    {a:1, xT:1, yT:-2},  // b=-2, c=-1, d=8
+    // a>0, b>0, c>0, d<0  (smiling, axis left of y, c>0, no roots)
+    {a:1, xT:-2, yT:1},  // b=4, c=5, d=-4
+    {a:1, xT:-3, yT:2},  // b=6, c=11, d=-8
+    // a>0, b>0, c<0, d>0  (smiling, axis left, c<0, two roots)
+    {a:1, xT:-1, yT:-2}, // b=2, c=-1, d=8
+    {a:1, xT:-2, yT:-3}, // b=4, c=1→ c=4-3=1 nope
+    // a<0, b>0, c<0, d<0  (frowning, axis right, c<0, no roots)
+    {a:-1, xT:2, yT:-1}, // b=4, c=-5, d=-4
+    {a:-1, xT:3, yT:-2}, // b=6, c=-11, d=-8
+    // a<0, b>0, c>0, d>0  (frowning, axis right, c>0, two roots)
+    {a:-1, xT:1, yT:2},  // b=2, c=1, d=8
+    {a:-1, xT:2, yT:3},  // b=4, c=1? c=-1·4+3=-1
+    // a<0, b<0, c<0, d<0  (frowning, axis left, c<0, no roots)
+    {a:-1, xT:-2, yT:-1},// b=-4, c=-5, d=-4
+    {a:-1, xT:-3, yT:-2},// b=-6, c=-11, d=-8
+    // a<0, b<0, c>0, d>0  (frowning, axis left, c>0, two roots)
+    {a:-1, xT:-1, yT:2}, // b=-2, c=1, d=8
+    {a:-1, xT:-2, yT:3}, // b=-4, c=1? c=-1·4+3=-1
+  ];
+
+  // Compute actual coefficients and filter to valid entries at runtime
+  const signOf = v => v>0?'positiv': v<0?'negativ':'nul';
+  let candidates = pool.map(p=>{
+    const A=p.a, B=-2*p.a*p.xT, C=p.a*p.xT*p.xT+p.yT, D=B*B-4*p.a*C;
+    return {a:A,b:B,c:C,d:D};
+  }).filter(q=>q.b!==0 && q.c!==0 && q.d!==0 && Math.abs(q.b)<=8 && Math.abs(q.c)<=8);
+
+  // If pool somehow fails, fall back to a safe random approach
+  if(candidates.length===0){
+    // guaranteed fallback: a=1,xT=1,yT=-2 → b=-2,c=-1,d=8
+    candidates=[{a:1,b:-2,c:-1,d:8}];
+  }
+
+  // Filter out already-used sign-patterns within this level session
+  const fresh = candidates.filter(q=>{
+    const key=signOf(q.a)+signOf(q.b)+signOf(q.c)+signOf(q.d);
+    return !usedL6Patterns.has(key);
+  });
+  const pool2 = fresh.length > 0 ? fresh : candidates; // fallback if all used
+  const q=choose(pool2);
+  const key=signOf(q.a)+signOf(q.b)+signOf(q.c)+signOf(q.d);
+  usedL6Patterns.add(key);
+  return {
+    type:'signs',
+    a:q.a, b:q.b, c:q.c, d:q.d,
+    answers:{
+      a:signOf(q.a),
+      b:signOf(q.b),
+      c:signOf(q.c),
+      d:signOf(q.d)
+    },
+    hint:'level6'
+  };
+}
+
+function genQuestions(levelIndex){
+  if(levelIndex===0){
+    // Graph reading (signs)
+    usedL6Patterns = new Set();
+    return [genLevel6Q(), genLevel6Q(), genLevel6Q()];
+  }
+  if(levelIndex===1){
+    // Vertex
+    return [genLevel5Q(), genLevel5Q(), genLevel5Q()];
+  }
+  if(levelIndex===2){
+    // 2 solutions always
+    return [genLevel1Q(), genLevel1Q(), genLevel1Q()];
+  }
+  if(levelIndex===3){
+    // 0, 1 or 2 solutions — always one of each type
+    const types=shuffle(['two','one','none']);
+    return types.map(t=>genLevel2Q(t));
+  }
+  if(levelIndex===4){
+    // b=0 or c=0
+    return [genLevel3Q('bzero'), genLevel3Q('czero'), genLevel3Q()];
+  }
+  if(levelIndex===5){
+    // Factored form
+    return [genLevel4Q(), genLevel4Q(), genLevel4Q()];
+  }
+  if(levelIndex===6){
+    usedL6Patterns = new Set();
+    // 7 mixed
+    const pool=[
+      genLevel6Q(),
+      genLevel5Q(),
+      genLevel1Q(),
+      genLevel2Q(choose(['two','one','none'])),
+      genLevel3Q(),
+      genLevel4Q(),
+      choose([genLevel1Q(),genLevel2Q('none'),genLevel3Q(),genLevel4Q()])
+    ];
+    return shuffle(pool);
+  }
+  return [];
+}
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// ===================== SCREEN MANAGEMENT =====================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame(){
+  const name=document.getElementById('pilot-name').value.trim();
+  if(!name){ alert('Skriv dit navn for at starte missionen! 🚀'); return; }
+  state.playerName=name;
+  document.getElementById('ls-playername').textContent='Kaptajn: '+name;
+  buildLevelGrid();
+  showScreen('levelselect-screen');
+}
+
+function buildLevelGrid(){
+  const grid=document.getElementById('level-grid');
+  grid.innerHTML='';
+  LEVEL_META.forEach((lm,i)=>{
+    const lp=state.levelProgress[i];
+    const card=document.createElement('div');
+    card.className='level-card'+(lp.completed?' completed':'')+(lp.unlocked?'':' locked');
+    let stars='';
+    if(lp.completed){
+      const sc=lp.score;
+      const tot=lm.total;
+      for(let s=0;s<3;s++) stars+=s<Math.round(sc/tot*3)?'⭐':'☆';
+    }
+    card.innerHTML=`
+      <div class="level-icon">${lm.icon}</div>
+      <div class="level-num">LEVEL ${i+1}</div>
+      <div class="level-name">${lm.name}</div>
+      ${lp.completed?`<div class="level-stars">${stars}</div>`:lp.unlocked?'<div style="font-size:0.8rem;color:var(--text-dim)">Klar til start</div>':'<div class="lock-icon">🔒</div>'}
+    `;
+    if(lp.unlocked){
+      card.onclick=()=>goToLevel(i);
+    }
+    grid.appendChild(card);
+  });
+}
+
+function goToLevel(i){
+  state.currentLevel=i;
+  const intro=LEVEL_INTROS[i];
+  const meta=LEVEL_META[i];
+  document.getElementById('intro-icon').textContent=meta.icon;
+  document.getElementById('intro-title').textContent=intro.title;
+  document.getElementById('intro-text').innerHTML=intro.text;
+  document.getElementById('intro-lvlnum').textContent=i+1;
+  showScreen('intro-screen');
+}
+
+function startLevel(){
+  const i=state.currentLevel;
+  state.questions=genQuestions(i);
+  state.qIndex=0;
+  state.results=[];
+  const meta=LEVEL_META[i];
+  document.getElementById('gs-level-info').textContent=`LEVEL ${i+1}: ${meta.name.toUpperCase()}`;
+  document.getElementById('gs-playername').textContent='Kaptajn: '+state.playerName;
+  buildProgressDots();
+  showScreen('game-screen');
+  renderQuestion();
+}
+
+function buildProgressDots(){
+  const div=document.getElementById('progress-dots');
+  div.innerHTML='';
+  const total=state.questions.length;
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i===0?' current':'');
+    d.id='dot-'+i;
+    div.appendChild(d);
+  }
+}
+
+function updateDots(){
+  state.results.forEach((r,i)=>{
+    const d=document.getElementById('dot-'+i);
+    if(d){
+      d.classList.remove('current','correct','wrong');
+      d.classList.add(r?'correct':'wrong');
+    }
+  });
+  const next=state.results.length;
+  if(next<state.questions.length){
+    const d=document.getElementById('dot-'+next);
+    if(d) d.classList.add('current');
+  }
+}
+
+// ===================== RENDER QUESTION =====================
+function renderQuestion(){
+  const q=state.questions[state.qIndex];
+  state.checked=false;
+  state.currentAnswer=null;
+  document.getElementById('hint-panel').classList.remove('visible');
+  document.getElementById('btn-check').disabled=false;
+  document.getElementById('btn-next').classList.remove('visible');
+
+  const content=document.getElementById('question-content');
+  const badge=document.getElementById('q-type-badge');
+
+  if(q.type==='solve2'||q.type==='factored'){
+    badge.textContent=q.type==='factored'?'Faktoriseret ligning':'Andengradsligningen';
+    content.innerHTML=`
+      <div class="question-text question-eq">${q.eq}</div>
+      <div class="answer-area" id="answer-area">
+        <div class="answer-row">
+          <span class="answer-label">x₁ =</span>
+          <input class="ans-input" id="inp-x1" type="number" placeholder="?" onkeydown="enterNext(event,'inp-x2')">
+          <span class="answer-label" style="margin-left:1rem;">x₂ =</span>
+          <input class="ans-input" id="inp-x2" type="number" placeholder="?" onkeydown="enterCheck(event)">
+        </div>
+        <button class="no-sol-btn" id="no-sol-btn" onclick="toggleNoSol()">🚫 Ingen løsninger</button>
+        <div class="feedback-msg" id="feedback-msg"></div>
+      </div>
+    `;
+  } else if(q.type==='vertex'){
+    badge.textContent='Toppunkt';
+    content.innerHTML=`
+      <div class="question-text question-eq" style="font-size:1.2rem;">${q.eq}</div>
+      <div style="text-align:center; margin:0.5rem 0 1rem; color:var(--text-dim); font-size:0.85rem;">Find toppunktet T = (x<sub>T</sub>, y<sub>T</sub>)</div>
+      <div class="answer-area" id="answer-area">
+        <div class="answer-row">
+          <span class="coord-label">x<sub>T</sub> =</span>
+          <input class="ans-input" id="inp-xt" type="number" placeholder="?" onkeydown="enterNext(event,'inp-yt')">
+          <span class="coord-label" style="margin-left:1rem;">y<sub>T</sub> =</span>
+          <input class="ans-input" id="inp-yt" type="number" placeholder="?" onkeydown="enterCheck(event)">
+        </div>
+        <div class="feedback-msg" id="feedback-msg"></div>
+      </div>
+    `;
+  } else if(q.type==='signs'){
+    badge.textContent='Aflæs fra grafen';
+    content.innerHTML=`
+      <div style="margin-bottom:0.5rem; text-align:center; color:var(--text-dim); font-size:0.85rem;">Bestem fortegnet for a, b, c og d ud fra parablen</div>
+      ${makeParabolaSVG(q)}
+      <div class="answer-area" id="answer-area">
+        ${makeSignRow('a','a')}
+        ${makeSignRow('b','b')}
+        ${makeSignRow('c','c')}
+        ${makeSignRow('d','d (diskriminant)')}
+        <div class="feedback-msg" id="feedback-msg"></div>
+      </div>
+    `;
+  }
+
+  renderHint(q);
+}
+
+function makeSignRow(coef, label){
+  return `
+  <div class="answer-row" style="flex-wrap:wrap; gap:0.5rem;">
+    <span class="answer-label" style="min-width:80px; text-align:right; font-size:0.9rem; color:var(--glow-gold);">${label}:</span>
+    <div class="sign-choice">
+      ${['negativ','nul','positiv'].map(v=>`
+        <div class="sign-label-btn">
+          <button class="sign-btn" id="sign-${coef}-${v}" onclick="selectSign('${coef}','${v}')">${v}</button>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function selectSign(coef, val){
+  if(state.checked) return;
+  ['negativ','nul','positiv'].forEach(v=>{
+    const btn=document.getElementById(`sign-${coef}-${v}`);
+    if(btn) btn.classList.remove('selected');
+  });
+  const btn=document.getElementById(`sign-${coef}-${val}`);
+  if(btn) btn.classList.add('selected');
+  if(!state.currentAnswer) state.currentAnswer={};
+  state.currentAnswer[coef]=val;
+}
+
+function makeParabolaSVG(q){
+  // Draw a simple parabola based on the sign configuration
+  const a=q.a, b=q.b, c=q.c;
+  const W=280, H=180;
+  const ox=W/2, oy=H/2;
+  const scale=18;
+
+  // Find x range
+  let xV=-b/(2*a);
+  let yV=c - b*b/(4*a);
+  const pts=[];
+  const steps=60;
+  for(let i=0;i<=steps;i++){
+    const x=-7+14*i/steps;
+    const y=a*x*x+b*x+c;
+    pts.push({x,y});
+  }
+  // Scale to SVG
+  const toSVG=(x,y)=>({
+    sx:ox+x*scale,
+    sy:oy-y*scale
+  });
+  const pathData=pts.map((p,i)=>{
+    const {sx,sy}=toSVG(p.x,p.y);
+    return (i===0?'M':'L')+sx.toFixed(1)+' '+sy.toFixed(1);
+  }).join(' ');
+
+  // Y-intercept mark
+  const yIntercept=toSVG(0,c);
+  // X-intercepts
+  const d=b*b-4*a*c;
+  let xIntMarks='';
+  if(d>=0){
+    const x1=(-b-Math.sqrt(d))/(2*a);
+    const x2=(-b+Math.sqrt(d))/(2*a);
+    [x1,x2].forEach(xr=>{
+      const {sx}=toSVG(xr,0);
+      if(sx>10&&sx<W-10){
+        xIntMarks+=`<circle cx="${sx.toFixed(1)}" cy="${oy}" r="4" fill="#00d4ff" opacity="0.8"/>`;
+      }
+    });
+  }
+
+  return `
+  <div class="parabola-container">
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="background:rgba(0,20,50,0.5);border-radius:10px;border:1px solid rgba(0,212,255,0.2);">
+      <!-- Axes -->
+      <line x1="10" y1="${oy}" x2="${W-10}" y2="${oy}" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+      <line x1="${ox}" y1="10" x2="${ox}" y2="${H-10}" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+      <!-- Axis arrows -->
+      <polygon points="${W-10},${oy} ${W-16},${oy-4} ${W-16},${oy+4}" fill="rgba(255,255,255,0.3)"/>
+      <polygon points="${ox},10 ${ox-4},16 ${ox+4},16" fill="rgba(255,255,255,0.3)"/>
+      <!-- Axis labels -->
+      <text x="${W-8}" y="${oy-6}" fill="rgba(255,255,255,0.5)" font-size="11" font-family="Orbitron,monospace">x</text>
+      <text x="${ox+6}" y="20" fill="rgba(255,255,255,0.5)" font-size="11" font-family="Orbitron,monospace">y</text>
+      <!-- Parabola -->
+      <path d="${pathData}" fill="none" stroke="#00d4ff" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Y-intercept -->
+      <circle cx="${yIntercept.sx.toFixed(1)}" cy="${yIntercept.sy.toFixed(1)}" r="4" fill="#ffd700" opacity="0.9"/>
+      <!-- X-intercepts -->
+      ${xIntMarks}
+    </svg>
+  </div>`;
+}
+
+function toggleNoSol(){
+  if(state.checked) return;
+  const btn=document.getElementById('no-sol-btn');
+  if(!btn) return;
+  const active=btn.classList.contains('selected');
+  btn.classList.toggle('selected', !active);
+  const x1=document.getElementById('inp-x1');
+  const x2=document.getElementById('inp-x2');
+  if(!active){
+    if(x1){ x1.value=''; x1.disabled=true; }
+    if(x2){ x2.value=''; x2.disabled=true; }
+    state.currentAnswer='no-sol';
+  } else {
+    if(x1) x1.disabled=false;
+    if(x2) x2.disabled=false;
+    state.currentAnswer=null;
+  }
+}
+
+function enterNext(e, nextId){
+  if(e.key==='Enter'){ document.getElementById(nextId)?.focus(); }
+}
+function enterCheck(e){
+  if(e.key==='Enter') checkAnswer();
+}
+
+// ===================== CHECK ANSWER =====================
+function checkAnswer(){
+  if(state.checked) return;
+  const q=state.questions[state.qIndex];
+  let correct=false;
+
+  if(q.type==='solve2'||q.type==='factored'){
+    const noSolBtn=document.getElementById('no-sol-btn');
+    const noSolSelected=noSolBtn&&noSolBtn.classList.contains('selected');
+    if(noSolSelected){
+      correct=(q.numSol===0);
+      markNoSol(correct);
+    } else {
+      const v1=document.getElementById('inp-x1')?.value.trim();
+      const v2=document.getElementById('inp-x2')?.value.trim();
+      const n1=v1!==''?parseFloat(v1):null;
+      const n2=v2!==''?parseFloat(v2):null;
+      const inputs=[n1,n2].filter(x=>x!==null).sort((a,b)=>a-b);
+      const sols=q.solutions;
+      if(q.numSol===0){
+        correct=inputs.length===0;
+      } else if(q.numSol===1){
+        correct=inputs.length===1 && Math.abs(inputs[0]-sols[0])<0.001;
+      } else {
+        correct=inputs.length===2 &&
+          Math.abs(inputs[0]-sols[0])<0.001 &&
+          Math.abs(inputs[1]-sols[1])<0.001;
+      }
+      markSolveInputs(correct, q);
+    }
+  } else if(q.type==='vertex'){
+    const xt=parseFloat(document.getElementById('inp-xt')?.value||'');
+    const yt=parseFloat(document.getElementById('inp-yt')?.value||'');
+    correct=!isNaN(xt)&&!isNaN(yt)&&Math.abs(xt-q.xT)<0.001&&Math.abs(yt-q.yT)<0.001;
+    markVertexInputs(correct,q);
+  } else if(q.type==='signs'){
+    const ans=state.currentAnswer||{};
+    const expected=q.answers;
+    const allRight=['a','b','c','d'].every(k=>ans[k]===expected[k]);
+    correct=allRight;
+    markSignInputs(correct,q);
+  }
+
+  state.checked=true;
+  state.results.push(correct);
+  updateDots();
+
+  const fb=document.getElementById('feedback-msg');
+  if(fb){
+    fb.className='feedback-msg '+(correct?'correct':'wrong');
+    if(correct){
+      fb.textContent=choose(['🎯 Perfekt! Kurs holdt!','✅ Korrekt, kaptajn!','🚀 Fremragende beregning!','⭐ Spot on!']);
+    } else {
+      let hint='';
+      if(q.type==='solve2'||q.type==='factored'){
+        if(q.numSol===0) hint=' Svaret var: Ingen løsninger.';
+        else hint=` Svaret var: ${q.solutions.join(' og ')}.`;
+      } else if(q.type==='vertex'){
+        hint=` Svaret var: T\u00a0=\u00a0(${q.xT},\u00a0${q.yT}).`;
+      } else if(q.type==='signs'){
+        hint=` Svarene var: a=${q.answers.a}, b=${q.answers.b}, c=${q.answers.c}, d=${q.answers.d}.`;
+      }
+      fb.textContent='❌ Ikke helt rigtigt.'+hint;
+    }
+  }
+
+  document.getElementById('btn-check').disabled=true;
+  document.getElementById('btn-next').classList.add('visible');
+
+  // If last question
+  if(state.results.length===state.questions.length){
+    document.getElementById('btn-next').textContent='📊 Se resultat →';
+    document.getElementById('btn-next').onclick=showLevelResult;
+  } else {
+    document.getElementById('btn-next').textContent='Næste →';
+    document.getElementById('btn-next').onclick=nextQuestion;
+  }
+}
+
+function markNoSol(correct){
+  const btn=document.getElementById('no-sol-btn');
+  if(btn){ btn.classList.remove('selected'); btn.classList.add(correct?'correct-sel':'wrong-sel'); }
+}
+
+function markSolveInputs(correct,q){
+  const x1=document.getElementById('inp-x1');
+  const x2=document.getElementById('inp-x2');
+  if(correct){
+    if(x1) x1.classList.add('correct-input');
+    if(x2) x2.classList.add('correct-input');
+  } else {
+    if(x1&&x1.value!=='') x1.classList.add('wrong-input');
+    if(x2&&x2.value!=='') x2.classList.add('wrong-input');
+  }
+}
+
+function markVertexInputs(correct,q){
+  ['inp-xt','inp-yt'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.add(correct?'correct-input':'wrong-input');
+  });
+}
+
+function markSignInputs(correct,q){
+  ['a','b','c','d'].forEach(coef=>{
+    const selected=document.querySelector(`#sign-${coef}-negativ.selected, #sign-${coef}-nul.selected, #sign-${coef}-positiv.selected`);
+    if(selected){
+      const right=selected.id===`sign-${coef}-${q.answers[coef]}`;
+      selected.classList.remove('selected');
+      selected.classList.add(right?'correct-sel':'wrong-sel');
+    }
+    // Show correct if wrong
+    const correctBtn=document.getElementById(`sign-${coef}-${q.answers[coef]}`);
+    if(correctBtn&&!correctBtn.classList.contains('correct-sel')){
+      correctBtn.style.border='1.5px solid var(--correct)';
+      correctBtn.style.color='var(--correct)';
+    }
+  });
+}
+
+function nextQuestion(){
+  state.qIndex++;
+  renderQuestion();
+}
+
+function showLevelResult(){
+  const i=state.currentLevel;
+  const meta=LEVEL_META[i];
+  const score=state.results.filter(Boolean).length;
+  const total=meta.total;
+  const passed=score>=meta.minPass;
+
+  if(passed){
+    state.levelProgress[i].completed=true;
+    state.levelProgress[i].score=score;
+    // Unlock next level
+    if(i+1<7) state.levelProgress[i+1].unlocked=true;
+  }
+
+  const overlay=document.getElementById('result-overlay');
+  const card=document.getElementById('result-card');
+  const icon=document.getElementById('result-icon');
+  const title=document.getElementById('result-title');
+  const scoreEl=document.getElementById('result-score');
+  const btns=document.getElementById('result-buttons');
+
+  card.className='result-card '+(passed?'pass':'fail');
+  icon.textContent=passed?choose(['🏆','🎉','🚀','⭐']):'💫';
+  title.className='result-title '+(passed?'pass':'fail');
+  title.textContent=passed?'Mission lykkedes!':'Prøv igen!';
+  scoreEl.innerHTML=`Du fik <span>${score} ud af ${total}</span> rigtige. Minimum var ${meta.minPass}.`;
+
+  btns.innerHTML='';
+  if(passed){
+    if(i===6){
+      const winBtn=document.createElement('button');
+      winBtn.className='btn-primary gold';
+      winBtn.style.marginTop='1rem';
+      winBtn.textContent='🏆 Afslut mission!';
+      winBtn.onclick=()=>{ overlay.classList.remove('visible'); showWin(); };
+      btns.appendChild(winBtn);
+    } else {
+      const nextBtn=document.createElement('button');
+      nextBtn.className='btn-primary cyan';
+      nextBtn.style.marginTop='1rem';
+      nextBtn.textContent='🚀 Næste level →';
+      nextBtn.onclick=()=>{ overlay.classList.remove('visible'); buildLevelGrid(); showScreen('levelselect-screen'); };
+      btns.appendChild(nextBtn);
+    }
+  }
+
+  const retryBtn=document.createElement('button');
+  retryBtn.style.cssText='margin-top:0.8rem; display:block; background:transparent; border:1px solid rgba(255,255,255,0.2); color:var(--text-dim); border-radius:8px; padding:0.6rem 1.5rem; cursor:pointer; font-family:"Orbitron",monospace; font-size:0.75rem; letter-spacing:1px; width:100%;';
+  retryBtn.textContent=passed?'← Tilbage til kort':'🔄 Forsøg igen';
+  retryBtn.onclick=()=>{
+    overlay.classList.remove('visible');
+    if(passed){ buildLevelGrid(); showScreen('levelselect-screen'); }
+    else { startLevel(); }
+  };
+  btns.appendChild(retryBtn);
+
+  overlay.classList.add('visible');
+}
+
+function showWin(){
+  document.getElementById('win-name').textContent=state.playerName+'!';
+  showScreen('win-screen');
+}
+
+function restartGame(){
+  state.levelProgress=Array(7).fill(null).map(()=>({unlocked:false,completed:false,score:0}));
+  state.levelProgress[0].unlocked=true;
+  state.playerName='';
+  document.getElementById('pilot-name').value='';
+  showScreen('welcome-screen');
+}
+
+// ===================== HINTS =====================
+function toggleHint(){
+  const panel=document.getElementById('hint-panel');
+  panel.classList.toggle('visible');
+}
+
+function renderHint(q){
+  const body=document.getElementById('hint-body');
+  const hints={
+    level1: `<p>Beregn diskriminanten:</p>
+      <div class="math-line">d = b² − 4ac</div>
+      <p>Brug derefter formlen:</p>
+      <div class="math-line" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+        x = 
+        <span class="math-frac">
+          <span class="num">−b ± √d</span>
+          <span class="den">2a</span>
+        </span>
+      </div>
+      <p>Beregn x₁ med + og x₂ med − (eller omvendt).</p>`,
+
+    level2: `<p>Beregn diskriminanten: <span style="color:var(--glow-cyan); font-family:'Orbitron',monospace">d = b² − 4ac</span></p>
+      <p>Antal løsninger afhænger af d:</p>
+      <div class="math-line">d &lt; 0 → ingen løsninger</div>
+      <div class="math-line">d = 0 → præcis én løsning: x = −b/(2a)</div>
+      <div class="math-line">d &gt; 0 → to løsninger via ± formlen</div>`,
+
+    level3_b: `<p><strong>Når b=0</strong>, isolér x² direkte:</p>
+      <div class="math-line">ax² + c = 0 → x² = −c/a</div>
+      <p>Husk: Kvadratroden giver <strong>to svar</strong> (+/−).</p>
+      <div class="math-line">fx. x² = 4 → x = 2 eller x = −2</div>
+      <p>Hvis −c/a er negativ → ingen løsninger.</p>`,
+
+    level3_c: `<p><strong>Når c=0</strong>, kan x sættes udenfor parentes:</p>
+      <div class="math-line">ax² + bx = 0 → x(ax + b) = 0</div>
+      <p>Nulreglen: Produktet er 0 hvis en faktor er 0.</p>
+      <div class="math-line">fx. 2x² − 4x = 0 → x(2x − 4) = 0</div>
+      <div class="math-line">x = 0 &nbsp;eller&nbsp; 2x − 4 = 0 → x = 2</div>`,
+
+    level4: `<p>Ligningen er allerede faktoriseret. Brug <strong>nulreglen</strong>:</p>
+      <p>Produktet er nul, hvis <em>mindst én</em> faktor er nul.</p>
+      <div class="math-line">(x − r) = 0 → x = r</div>
+      <div class="math-line">(x + r) = 0 → x = −r</div>
+      <div class="math-line">Selve faktoren foran parentes ændrer ikke løsningerne!</div>`,
+
+    level5: `<p>For f(x) = ax² + bx + c, beregn toppunktet med:</p>
+      <div class="math-line" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+        x<sub>T</sub> =
+        <span class="math-frac">
+          <span class="num">−b</span>
+          <span class="den">2a</span>
+        </span>
+      </div>
+      <p>Find d = b² − 4ac, og brug:</p>
+      <div class="math-line" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+        y<sub>T</sub> =
+        <span class="math-frac">
+          <span class="num">−d</span>
+          <span class="den">4a</span>
+        </span>
+      </div>`,
+
+    level6: `<p><strong>a</strong> — Parablens retning:</p>
+      <div class="math-line">a &gt; 0: grene op (glad 😊) &nbsp; a &lt; 0: grene ned (sur 😞)</div>
+      <p><strong>b</strong> — Påvirker om grafen stiger/falder ved y-aksen:</p>
+      <div class="math-line">Kig på hældningen i punktet (0, c)</div>
+      <p><strong>c</strong> — Skæring med y-aksen:</p>
+      <div class="math-line">c = f(0), altså y-værdien ved x=0</div>
+      <p><strong>d</strong> — Diskriminanten og antal rødder:</p>
+      <div class="math-line">2 rødder → d &gt; 0 &nbsp; 1 rod → d = 0 &nbsp; 0 rødder → d &lt; 0</div>`
+  };
+
+  const hintKey=q.hint;
+  body.innerHTML=hints[hintKey]||'<p>Tænk over ligningens struktur!</p>';
+}
+
+// ===================== INIT =====================
+document.getElementById('pilot-name').addEventListener('keydown', e=>{
+  if(e.key==='Enter') startGame();
+});
+</script>
+</body>
+</html>
